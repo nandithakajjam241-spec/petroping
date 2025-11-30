@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Fuel-On-Call • Partner</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- MapLibre -->
+  <link href="https://unpkg.com/maplibre-gl@3.6.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@3.6.1/dist/maplibre-gl.js"></script>
+
+  <style>
+    /* -------------------------
+       Base + Variables
+       ------------------------- */
+    * { box-sizing:border-box; }
+    html,body{ height:100%; margin:0; font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
+    :root{
+      --accent: #22c55e;
+      --accent-2: #16a34a;
+      --muted: #9ca3af;
+      --glass: rgba(255,255,255,0.03);
+      --card-bg: rgba(10,20,36,0.60);
+      --radius: 14px;
+    }
+    body{
+      min-height:100vh;
+      background: linear-gradient(180deg,#071426 0%, #041019 100%);
+      color:#e6eef3;
+      padding:26px;
+    }
+    body.light {
+      background: linear-gradient(180deg,#f7fbff 0%, #f2f8ff 100%);
+      color:#07203a;
+    }
+
+    .wrap{ max-width:1180px; margin:0 auto; }
+
+    /* Title */
+    .brand{ text-align:center; margin-bottom:18px; }
+    .brand .title{ font-size:26px; font-weight:800; color:var(--accent); text-shadow:0 6px 22px rgba(34,197,94,0.12); margin-bottom:4px; }
+    .brand .subtitle{ color:var(--muted); font-size:13px; }
+
+    /* Status pills */
+    .status-row{ display:flex; justify-content:center; gap:10px; margin:14px 0 22px; }
+    .pill{ padding:8px 12px; border-radius:999px; background: rgba(255,255,255,0.02); border:1px solid var(--glass); color:var(--muted); display:inline-flex; gap:8px; align-items:center; font-size:13px; backdrop-filter: blur(8px); }
+    .pill .dot{ width:8px;height:8px;border-radius:999px;background:#4b5563; }
+    .pill.on{ background: linear-gradient(180deg, rgba(34,197,94,0.10), rgba(34,197,94,0.03)); color:var(--accent); border-color: rgba(34,197,94,0.12); }
+    .pill.alert{ background: linear-gradient(180deg, rgba(250,204,21,0.10), rgba(250,204,21,0.03)); color:#f59e0b; border-color: rgba(250,204,21,0.08); }
+
+    /* Grid */
+    .main-grid{ display:grid; grid-template-columns: 1.2fr 0.8fr; gap:18px; align-items:start; }
+    @media(max-width:980px){ .main-grid{ grid-template-columns:1fr; } }
+
+    .panel{ border-radius:20px; padding:16px; background:var(--card-bg); border:1px solid var(--glass); box-shadow:0 8px 32px rgba(2,6,23,0.45); backdrop-filter: blur(8px); }
+
+    /* Map panel */
+    .map-panel{ display:flex; flex-direction:column; gap:12px; min-height:460px; }
+    #map{ width:100%; height:360px; border-radius:12px; overflow:hidden; border:1px solid rgba(255,255,255,0.03); box-shadow: inset 0 -10px 30px rgba(0,0,0,0.35); }
+    .map-hint{ color:var(--muted); font-size:13px; }
+
+    /* Controls */
+    .controls{ display:flex; flex-direction:column; gap:12px; }
+    label{ color:var(--muted); font-size:13px; font-weight:700; }
+    input[type="text"], input[type="number"]{ padding:10px 12px; border-radius:10px; background: rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.03); color:inherit; outline:none; font-size:14px; transition:box-shadow .12s, border-color .12s; }
+    body.light input{ background:#fff; color:inherit; border:1px solid rgba(2,6,23,0.06); }
+    input:focus{ box-shadow: 0 8px 26px rgba(34,197,94,0.06); border-color: rgba(34,197,94,0.12); }
+
+    .btn-row{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    .btn{ padding:10px 14px; border-radius:999px; font-weight:800; cursor:pointer; border:none; font-size:14px; display:inline-flex; gap:10px; align-items:center; justify-content:center; transition: transform .12s ease, box-shadow .12s ease; }
+    .btn:active{ transform:translateY(1px) scale(.998); }
+    .btn-primary{ color:#fff; background: linear-gradient(135deg,var(--accent),var(--accent-2)); box-shadow:0 12px 36px rgba(34,197,94,0.18); }
+    .btn-ghost{ background:transparent; border:1px solid rgba(255,255,255,0.04); color:var(--muted); }
+    .btn-call{ background: linear-gradient(135deg,#06b6d4,#0891b2); color:#fff; }
+    .btn-share{ background: linear-gradient(135deg,#f59e0b,#f97316); color:#fff; }
+
+    .job-card{ margin-top:10px; border-radius:14px; padding:14px; background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.008)); border:1px solid rgba(255,255,255,0.03); box-shadow:0 10px 28px rgba(2,6,23,0.5); }
+    .job-title{ font-weight:800; font-size:18px; color:var(--accent); margin-bottom:6px; }
+    .job-info{ color:#cfeee0; font-weight:700; margin-bottom:6px; }
+    .job-meta{ color:#a7f3d0; font-size:13px; margin-bottom:8px; }
+
+    .chip{ display:inline-flex; align-items:center; gap:8px; padding:6px 8px; border-radius:999px; background:rgba(255,255,255,0.02); color:var(--muted); font-size:13px; }
+
+    /* OTP segmented */
+    .otp-wrapper{ display:flex; gap:12px; margin-top:14px; }
+    .otp-input{ width:56px; height:56px; border-radius:12px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.04); font-size:24px; font-weight:800; color:var(--accent); display:flex; align-items:center; justify-content:center; backdrop-filter: blur(8px); box-shadow:0 4px 18px rgba(34,197,94,0.06); cursor:text; transition:0.15s; outline:none; }
+    .otp-input.active{ border-color: rgba(34,197,94,0.35); box-shadow:0 0 18px rgba(34,197,94,0.18); }
+    body.light .otp-input{ background: #fff; color:#0f766e; border:1px solid rgba(2,6,23,0.06); }
+
+    /* Toasts */
+    .toast-container{ position:fixed; right:20px; bottom:20px; z-index:9999; display:flex; flex-direction:column; gap:10px; }
+    .toast{ padding:12px 14px; border-radius:12px; background:rgba(2,6,23,0.86); color:#fff; box-shadow:0 12px 30px rgba(0,0,0,0.6); font-size:13px; border-left:4px solid var(--accent); }
+
+    /* overlays */
+    .overlay{ display:none; position:fixed; inset:0; align-items:center; justify-content:center; background: rgba(2,6,23,0.55); z-index:10000; }
+    .overlay-card{ width:360px; max-width:92%; background:var(--card-bg); padding:20px; border-radius:14px; border:1px solid var(--glass); text-align:center; }
+
+    .qr-img{ width:200px; height:200px; border-radius:12px; border:4px solid rgba(34,197,94,0.12); background:#fff; margin:12px auto; display:block; }
+
+    /* theme toggle */
+    .theme-toggle{ width:60px; height:30px; border-radius:999px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.08); display:flex; align-items:center; padding:4px; gap:6px; cursor:pointer; transition:0.2s; }
+    .theme-knob{ width:22px; height:22px; border-radius:50%; background:var(--accent); box-shadow:0 0 12px rgba(34,197,94,0.45); transition: transform .2s ease; }
+    .theme-toggle.light{ background:rgba(0,0,0,0.06); border:1px solid rgba(0,0,0,0.06); }
+    body.light .theme-knob{ background:#0f766e; box-shadow:0 0 12px rgba(15,118,110,0.35); }
+    /* small */
+    .muted{ color:var(--muted); font-size:13px; }
+    .hidden{ display:none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- Title -->
+    <div class="brand">
+      <div class="title">Fuel-On-Call • Partner</div>
+      <div class="subtitle">Live tracking • OTP verification • Payment collection</div>
+    </div>
+
+    <!-- Status pills -->
+    <div class="status-row">
+      <div id="gpsStatus" class="pill"><span class="dot"></span><span>GPS idle</span></div>
+      <div id="jobStatus" class="pill"><span class="dot"></span><span>No job</span></div>
+      <div id="otpStatus" class="pill"><span class="dot"></span><span>OTP pending</span></div>
+    </div>
+
+    <!-- Main grid -->
+    <div class="main-grid">
+      <!-- Map -->
+      <div class="panel map-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div style="font-weight:700;color:#dfffe6;">Live Map</div>
+          <div style="display:flex;gap:10px;align-items:center;">
+            <div id="batteryPill" class="chip"><span id="batteryText">80%</span></div>
+            <div id="themeToggle" class="theme-toggle" title="Toggle theme" aria-label="Toggle theme">
+              <div class="theme-knob"></div>
+            </div>
+          </div>
+        </div>
+        <div id="map"></div>
+        <div id="mapMsg" class="map-hint">Click <strong>Start GPS streaming</strong> to show your live location.</div>
+      </div>
+
+      <!-- Controls -->
+      <div class="panel controls">
+        <div class="field">
+          <label>Your Partner ID (1, 2 or 3)</label>
+          <input id="partnerId" type="number" min="1" max="999" placeholder="Enter partner ID" />
+        </div>
+
+        <div class="btn-row">
+          <button id="btnStartGPS" class="btn btn-primary">▶ Start GPS streaming</button>
+          <button id="btnStopGPS" class="btn btn-ghost hidden">■ Stop</button>
+        </div>
+
+        <div class="field">
+          <label>Rider's Request ID</label>
+          <input id="reqId" type="text" placeholder="Enter request id from rider app" />
+        </div>
+
+        <div class="btn-row">
+          <button id="btnFetch" class="btn btn-primary" style="flex:1;">Fetch request details</button>
+          <button id="btnPing" class="btn btn-ghost">Ping</button>
+        </div>
+
+        <div style="margin-top:8px; display:flex; gap:10px; align-items:center;">
+          <div class="chip">Status</div>
+          <div class="muted">Use Job tab to verify OTP & collect payment</div>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:10px;">
+          <button id="tabJobBtn" class="btn btn-ghost" style="flex:1;">📦 Job</button>
+          <button id="tabOtpBtn" class="btn btn-ghost" style="flex:1;">🔐 OTP & Payment</button>
+        </div>
+
+        <!-- Job Card (auto-filled) -->
+        <div id="jobCard" class="job-card hidden">
+          <div class="job-title">Current Job</div>
+          <div id="jobInfo" class="job-info">—</div>
+          <div id="jobMeta" class="job-meta">—</div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div style="display:flex;gap:8px;align-items:center;">
+              <div id="speedChip" class="chip hidden">🚀 <span id="speedText">0 km/h</span></div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button id="btnNavigate" class="btn btn-primary hidden">🧭 Navigate</button>
+              <button id="btnCallRider" class="btn btn-call hidden">📞 Call</button>
+              <a id="btnShareLocation" class="btn btn-share hidden" style="text-decoration:none;color:inherit;" target="_blank">🔗 Share</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- OTP Card -->
+        <div id="otpCard" class="job-card hidden">
+          <div class="job-title">OTP & Payment</div>
+          <div class="muted">Ask rider for OTP; verify before collecting payment.</div>
+
+          <div>
+            <!-- Segmented OTP -->
+            <div class="otp-wrapper" id="otpWrapper">
+              <div class="otp-input" data-index="0" contenteditable="true" aria-label="OTP 1"></div>
+              <div class="otp-input" data-index="1" contenteditable="true" aria-label="OTP 2"></div>
+              <div class="otp-input" data-index="2" contenteditable="true" aria-label="OTP 3"></div>
+              <div class="otp-input" data-index="3" contenteditable="true" aria-label="OTP 4"></div>
+            </div>
+            <input id="otpHidden" type="hidden" />
+
+            <div style="display:flex;gap:8px;margin-top:12px;">
+              <button id="btnConfirmOtp" class="btn btn-primary">✔ Verify OTP</button>
+              <button id="btnShowQr" class="btn btn-ghost hidden">Show QR</button>
+            </div>
+
+            <div id="otpSuccess" style="display:none;margin-top:10px;color:#bff0c6;font-weight:700;">OTP verified — fuel delivered. Collect payment.</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Payment overlay -->
+  <div id="paymentOverlay" class="overlay">
+    <div class="overlay-card">
+      <h3 style="color:var(--accent);margin:0 0 8px 0;">Collect payment (UPI)</h3>
+      <p class="muted">Ask rider to scan this QR and complete payment.</p>
+      <img id="upiQr" class="qr-img" src="" alt="UPI QR">
+      <div id="qrAmount" style="margin-top:6px;font-weight:700;color:#ffd88a;"></div>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:12px;">
+        <button id="btnPaymentDone" class="btn btn-primary">✅ Payment received</button>
+        <button id="btnPaymentClose" class="btn btn-ghost">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Success overlay -->
+  <div id="successOverlay" class="overlay">
+    <div class="overlay-card">
+      <div style="font-size:42px;color:var(--accent);">✔</div>
+      <div style="font-weight:800;margin-top:8px;">Delivery complete</div>
+      <div class="muted" style="margin-top:6px;">Job closed. Ready for next request.</div>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script>
+    /* ===========================
+       CONFIG + DOM refs
+       =========================== */
+    const BACKEND = "http://127.0.0.1:8000";
+    const MAPTILER_KEY = "80uUhrXbnKUoHndn7ZN8";
+    const UPI_ID = "9676419238-q855@ibl";
+
+    const FUEL_PRICE_PER_L = 110;
+    const BASE_DELIVERY_FEE = 20;
+    const PER_KM_FEE = 8;
+    const MIN_DELIVERY_FEE = 40;
+
+    // DOM
+    const gpsStatus = document.getElementById('gpsStatus');
+    const jobStatus = document.getElementById('jobStatus');
+    const otpStatus = document.getElementById('otpStatus');
+    const mapMsg = document.getElementById('mapMsg');
+    const partnerIdInput = document.getElementById('partnerId');
+    const reqIdInput = document.getElementById('reqId');
+    const btnStartGPS = document.getElementById('btnStartGPS');
+    const btnStopGPS = document.getElementById('btnStopGPS');
+    const btnFetch = document.getElementById('btnFetch');
+    const btnPing = document.getElementById('btnPing');
+    const btnNavigate = document.getElementById('btnNavigate');
+    const btnCallRider = document.getElementById('btnCallRider');
+    const btnShareLocation = document.getElementById('btnShareLocation');
+    const jobCard = document.getElementById('jobCard');
+    const otpCard = document.getElementById('otpCard');
+    const otpWrapper = document.getElementById('otpWrapper');
+    const otpBoxes = document.querySelectorAll('.otp-input');
+    const otpHidden = document.getElementById('otpHidden');
+    const btnConfirmOtp = document.getElementById('btnConfirmOtp');
+    const otpSuccess = document.getElementById('otpSuccess');
+    const upiQr = document.getElementById('upiQr');
+    const qrAmount = document.getElementById('qrAmount');
+    const paymentOverlay = document.getElementById('paymentOverlay');
+    const btnPaymentClose = document.getElementById('btnPaymentClose');
+    const btnPaymentDone = document.getElementById('btnPaymentDone');
+    const successOverlay = document.getElementById('successOverlay');
+    const toastContainer = document.getElementById('toastContainer');
+    const themeToggle = document.getElementById('themeToggle');
+    const themeKnob = themeToggle.querySelector('.theme-knob');
+    const tabJobBtn = document.getElementById('tabJobBtn');
+    const tabOtpBtn = document.getElementById('tabOtpBtn');
+    const speedChip = document.getElementById('speedChip');
+    const speedText = document.getElementById('speedText');
+    const batteryText = document.getElementById('batteryText');
+
+    /* State */
+    let map, partnerMarker, userMarker, partnerMarkerEl;
+    let mapLoaded = false;
+    let watcherId = null;
+    let lastSentTime = 0;
+    let lastPartnerPos = null;
+    let lastPartnerTime = null;
+    let riderLocation = null;
+    let currentReqId = null;
+    let currentRiderPhone = null;
+    let currentQty = 1;
+    let currentPaymentAmount = 0;
+    let routeInitialized = false;
+    let gpsTimeout = null;
+    let batteryLevel = 80;
+    let batteryTimer = null;
+
+    /* ===========================
+       Helpers
+       =========================== */
+    function showToast(title, message, ms=3000) {
+      const t = document.createElement('div');
+      t.className = 'toast';
+      t.innerHTML = `<strong>${title}</strong><div style="opacity:0.95;margin-top:6px;">${message}</div>`;
+      toastContainer.appendChild(t);
+      setTimeout(()=> { t.style.opacity='0'; setTimeout(()=> t.remove(),300); }, ms);
+    }
+
+    /* Theme persistence */
+    (function applySavedTheme(){
+      const saved = localStorage.getItem('foc_theme');
+      if (saved === 'light') {
+        document.body.classList.add('light');
+        themeToggle.classList.add('light');
+        themeKnob.style.transform = 'translateX(30px)';
+      } else {
+        themeKnob.style.transform = '';
+      }
+    })();
+    themeToggle.addEventListener('click', ()=>{
+      const isLight = document.body.classList.toggle('light');
+      if (isLight) { themeToggle.classList.add('light'); themeKnob.style.transform = 'translateX(30px)'; localStorage.setItem('foc_theme','light'); }
+      else { themeToggle.classList.remove('light'); themeKnob.style.transform = ''; localStorage.setItem('foc_theme','dark'); }
+    });
+
+    /* Map init */
+    function initMap() {
+      map = new maplibregl.Map({
+        container: 'map',
+        style: `https://api.maptiler.com/maps/streets/style.json?key=${MAPTILER_KEY}`,
+        center: [78.9629, 20.5937],
+        zoom: 12
+      });
+      map.addControl(new maplibregl.NavigationControl(), 'top-right');
+      map.on('load', ()=> mapLoaded = true);
+    }
+
+    /* Truck marker element */
+    function createTruckElement() {
+      const el = document.createElement('div');
+      el.className = 'marker-truck';
+      el.style.width = '44px';
+      el.style.height = '44px';
+      el.style.display = 'flex';
+      el.style.alignItems = 'center';
+      el.style.justifyContent = 'center';
+      el.style.borderRadius = '8px';
+      el.style.transformOrigin = 'center center';
+      el.innerHTML = `
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="1" y="6" width="12" height="8" rx="1.3" fill="#16a34a"/>
+          <rect x="13.5" y="8.5" width="6" height="5" rx="0.9" fill="#10b981"/>
+          <circle cx="7" cy="17.2" r="1.9" fill="#111827"/>
+          <circle cx="18" cy="17.2" r="1.9" fill="#111827"/>
+          <rect x="2" y="14.8" width="2" height="1.6" rx="0.6" fill="#0f172a"/>
+        </svg>`;
+      return el;
+    }
+
+    function setPartnerMarker(lat, lng) {
+      if (!mapLoaded) return;
+      if (!partnerMarker) {
+        partnerMarkerEl = createTruckElement();
+        partnerMarker = new maplibregl.Marker({ element: partnerMarkerEl, anchor:'center' })
+          .setLngLat([lng, lat])
+          .addTo(map);
+      } else {
+        partnerMarker.setLngLat([lng, lat]);
+      }
+      map.setCenter([lng, lat]);
+      map.setZoom(14);
+    }
+
+    function setUserMarker(lat, lng) {
+      riderLocation = { lat, lng };
+      if (!userMarker && mapLoaded) {
+        userMarker = new maplibregl.Marker({ color:'#2563eb' }).setLngLat([lng, lat]).addTo(map);
+      } else if (userMarker) {
+        userMarker.setLngLat([lng, lat]);
+      }
+      updateRouteLine();
+    }
+
+    function distanceKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2-lat1) * Math.PI/180;
+      const dLon = (lon2-lon1) * Math.PI/180;
+      const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+      return R * c;
+    }
+
+    async function getRoadDistance(lat1, lon1, lat2, lon2) {
+      try {
+        const url = `https://api.maptiler.com/directions/driving/${lon1},${lat1};${lon2},${lat2}.json?key=${MAPTILER_KEY}`;
+        const r = await fetch(url);
+        if (!r.ok) throw new Error('directions failed');
+        const j = await r.json();
+        const m = j.routes?.[0]?.distance;
+        if (!m) throw new Error('no route distance');
+        return m/1000;
+      } catch(e){
+        console.warn('directions fallback', e);
+        return distanceKm(lat1, lon1, lat2, lon2);
+      }
+    }
+
+    function calcETA(distKm) {
+      const speed = 35;
+      const hrs = distKm / speed;
+      return Math.max(1, Math.ceil(hrs*60));
+    }
+
+    function computeBearing(lat1, lon1, lat2, lon2) {
+      const y = Math.sin((lon2-lon1) * Math.PI/180) * Math.cos(lat2 * Math.PI/180);
+      const x = Math.cos(lat1 * Math.PI/180) * Math.sin(lat2 * Math.PI/180) - Math.sin(lat1 * Math.PI/180) * Math.cos(lat2 * Math.PI/180) * Math.cos((lon2-lon1) * Math.PI/180);
+      let brng = Math.atan2(y, x) * 180/Math.PI;
+      brng = (brng + 360) % 360;
+      return brng;
+    }
+
+    function updateRouteLine() {
+      if (!mapLoaded || !partnerMarker || !riderLocation) return;
+      const p = partnerMarker.getLngLat();
+      const coords = [[p.lng, p.lat],[riderLocation.lng, riderLocation.lat]];
+      const data = { type:'Feature', geometry:{ type:'LineString', coordinates: coords } };
+      if (!routeInitialized) {
+        try {
+          map.addSource('route',{ type:'geojson', data });
+          map.addLayer({ id:'route-line', type:'line', source:'route', layout:{ 'line-cap':'round','line-join':'round'}, paint:{ 'line-color': '#34d399', 'line-width':4, 'line-opacity':0.95 } });
+          routeInitialized = true;
+        } catch(e){}
+      } else {
+        try { map.getSource('route').setData(data); } catch(e){}
+      }
+    }
+
+    async function updateDistanceAndETA() {
+      if (!partnerMarker || !riderLocation) return;
+      const p = partnerMarker.getLngLat();
+      const dist = await getRoadDistance(riderLocation.lat, riderLocation.lng, p.lat, p.lng);
+      const eta = calcETA(dist);
+      const fuelCost = currentQty * FUEL_PRICE_PER_L;
+      let deliveryFee = BASE_DELIVERY_FEE + PER_KM_FEE * dist;
+      if (deliveryFee < MIN_DELIVERY_FEE) deliveryFee = MIN_DELIVERY_FEE;
+      const total = Math.round(fuelCost + deliveryFee);
+      currentPaymentAmount = total;
+      document.getElementById('jobMeta').innerHTML = `📍 Distance: ${dist.toFixed(2)} km • ⏱ ETA: ${eta} min<br>⛽ Fuel: ₹${fuelCost.toFixed(0)} • 🚚 Fee: ₹${deliveryFee.toFixed(0)} • <strong>₹${total}</strong>`;
+
+      const now = Date.now();
+      if (lastPartnerPos) {
+        const d = distanceKm(lastPartnerPos.lat, lastPartnerPos.lng, p.lat, p.lng);
+        const dt = (now - lastPartnerTime) / 3600000;
+        if (dt > 0) {
+          const sp = d / dt;
+          speedChip.classList.remove('hidden');
+          speedText.textContent = sp.toFixed(1) + ' km/h';
+        }
+      }
+      lastPartnerPos = { lat: p.lat, lng: p.lng };
+      lastPartnerTime = now;
+      updateRouteLine();
+    }
+
+    async function sendLocationToServer(pid, lat, lng) {
+      try {
+        await fetch(`${BACKEND}/partner/${pid}/location`, {
+          method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ lat, lng, ts: Date.now() })
+        });
+      } catch(e){ console.warn('send location failed', e); }
+    }
+
+    /* GPS: permission, watch, throttle, lost timer */
+    function requestPermissionThenWatch() {
+      if (!navigator.geolocation) { mapMsg.textContent='Geolocation not supported'; showToast('Geolocation','Not supported'); return; }
+      navigator.geolocation.getCurrentPosition((p)=> startWatch(), (err)=> { alert('Please allow location access'); mapMsg.textContent = 'Location permission required'; }, { enableHighAccuracy:true, timeout:10000 });
+    }
+
+    function resetGpsTimer() {
+      if (gpsTimeout) clearTimeout(gpsTimeout);
+      gpsTimeout = setTimeout(()=> { gpsStatus.classList.remove('on'); gpsStatus.innerHTML = '<span class="dot"></span> GPS lost'; showToast('GPS lost','No updates for 15s'); }, 15000);
+    }
+
+    function startWatch() {
+      const pid = Number(partnerIdInput.value || 1);
+      if (!pid) { alert('Enter partner id'); return; }
+      gpsStatus.classList.add('on'); gpsStatus.innerHTML = '<span class="dot"></span> GPS streaming';
+
+      if (watcherId !== null) { try { navigator.geolocation.clearWatch(watcherId); } catch(e){} }
+
+      watcherId = navigator.geolocation.watchPosition(async (pos)=>{
+        const { latitude, longitude } = pos.coords;
+        setPartnerMarker(latitude, longitude);
+        mapMsg.textContent = 'GPS streaming active';
+        resetGpsTimer();
+
+        if (lastPartnerPos) {
+          const brng = computeBearing(lastPartnerPos.lat, lastPartnerPos.lng, latitude, longitude);
+          try { partnerMarkerEl.style.transform = `rotate(${brng}deg)`; } catch(e){}
+        }
+
+        const now = Date.now();
+        if (now - lastSentTime >= 4000) {
+          lastSentTime = now;
+          sendLocationToServer(pid, latitude, longitude);
+        }
+        await updateDistanceAndETA();
+      }, (err)=> { mapMsg.textContent = 'GPS error: '+err.message; showToast('GPS error', err.message, 3000); }, { enableHighAccuracy:true, timeout:15000, maximumAge:2000 });
+
+      btnStartGPS.classList.add('hidden');
+      btnStopGPS.classList.remove('hidden');
+    }
+
+    function stopWatch() {
+      try { if (watcherId !== null) navigator.geolocation.clearWatch(watcherId); } catch(e){}
+      watcherId = null;
+      gpsStatus.classList.remove('on');
+      gpsStatus.innerHTML = '<span class="dot"></span> GPS idle';
+      btnStartGPS.classList.remove('hidden');
+      btnStopGPS.classList.add('hidden');
+      mapMsg.textContent = 'GPS streaming stopped';
+    }
+
+    btnStartGPS.addEventListener('click', requestPermissionThenWatch);
+    btnStopGPS.addEventListener('click', stopWatch);
+
+    /* Fetch job details (autofill job card) */
+    btnFetch.addEventListener('click', async ()=>{
+      const reqId = reqIdInput.value.trim();
+      if (!reqId) { alert('Enter request id'); return; }
+      currentReqId = reqId;
+      try {
+        const res = await fetch(`${BACKEND}/status/${encodeURIComponent(reqId)}`);
+        if (!res.ok) throw new Error('server');
+        const data = await res.json();
+        const d = data.details || {};
+        const name = d.name || 'Unknown';
+        const phone = d.phone || '—';
+        currentRiderPhone = phone;
+        currentQty = d.qty || 1;
+
+        document.getElementById('jobInfo').textContent = `Rider: ${name} (${phone}) • Qty: ${currentQty} L`;
+        jobCard.classList.remove('hidden');
+        otpCard.classList.add('hidden');
+        document.getElementById('btnNavigate').classList.remove('hidden');
+        btnCallRider.classList.remove('hidden');
+        btnShareLocation.classList.remove('hidden');
+        btnShareLocation.href = `${BACKEND}/share/${encodeURIComponent(reqId)}`;
+        btnShareLocation.target = '_blank';
+
+        if (d.lat && d.lng) setUserMarker(d.lat, d.lng);
+
+        jobStatus.classList.add('on');
+        jobStatus.innerHTML = '<span class="dot"></span> Job loaded';
+
+        if (d.emergency) {
+          jobStatus.classList.add('alert');
+          jobStatus.innerHTML = '<span class="dot"></span> EMERGENCY';
+          try { if (navigator.vibrate) navigator.vibrate([300,200,300]); } catch(e){}
+          showToast('EMERGENCY','This job is emergency',4000);
+        }
+
+        await updateDistanceAndETA();
+        showToast('Job loaded','Rider details autofilled',2500);
+      } catch(e) {
+        console.error(e);
+        showToast('Load failed','Could not fetch job details',3000);
+      }
+    });
+
+    btnNavigate.addEventListener('click', ()=>{
+      if (!partnerMarker || !riderLocation) { showToast('Navigation','Markers missing'); return; }
+      const p = partnerMarker.getLngLat(); const r = riderLocation;
+      window.open(`https://www.google.com/maps/dir/${p.lat},${p.lng}/${r.lat},${r.lng}/`, '_blank');
+    });
+
+    btnCallRider.addEventListener('click', ()=> {
+      if (!currentRiderPhone) { alert('No rider phone'); return; }
+      window.location.href = `tel:${currentRiderPhone}`;
+    });
+
+    btnPing.addEventListener('click', async ()=>{
+      try { const r = await fetch(`${BACKEND}/ping`); if (r.ok) showToast('Ping','Backend reachable',1600); else showToast('Ping','Backend error',1600); } catch(e){ showToast('Ping','Not reachable',1600); }
+    });
+
+    /* OTP segmented logic */
+    function updateHiddenOTP() {
+      let otp = '';
+      otpBoxes.forEach(b => otp += (b.innerText || '').trim());
+      otpHidden.value = otp;
+    }
+    otpBoxes.forEach((box, index) => {
+      box.addEventListener('focus', () => box.classList.add('active'));
+      box.addEventListener('blur', () => box.classList.remove('active'));
+      box.addEventListener('input', (e) => {
+        let v = e.target.innerText || '';
+        v = v.replace(/[^\d]/g,'').slice(0,1);
+        e.target.innerText = v;
+        if (v && index < otpBoxes.length-1) otpBoxes[index+1].focus();
+        updateHiddenOTP();
+      });
+      box.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace') {
+          if (!box.innerText && index > 0) {
+            e.preventDefault();
+            otpBoxes[index-1].focus();
+            otpBoxes[index-1].innerText = '';
+            updateHiddenOTP();
+          }
+        } else if (e.key.match(/^[0-9]$/) && box.innerText.length === 1) {
+          // replace current then move
+          e.preventDefault();
+          box.innerText = e.key;
+          if (index < otpBoxes.length-1) otpBoxes[index+1].focus();
+          updateHiddenOTP();
+        }
+      });
+      // allow clicking into box
+      box.addEventListener('click', ()=> {
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+      });
+    });
+
+    // autofocus first OTP box when OTP tab opened
+    tabOtpBtn.addEventListener('click', ()=> {
+      otpCard.classList.remove('hidden');
+      jobCard.classList.add('hidden');
+      setTimeout(()=> otpBoxes[0].focus(), 80);
+    });
+    tabJobBtn.addEventListener('click', ()=> {
+      jobCard.classList.remove('hidden');
+      otpCard.classList.add('hidden');
+    });
+
+    // btnConfirmOtp uses otpHidden
+    btnConfirmOtp.addEventListener('click', async ()=> {
+      const reqId = currentReqId || reqIdInput.value.trim();
+      const otpVal = (otpHidden.value || '').trim();
+      if (!reqId) { alert('Fetch request first'); return; }
+      if (!/^\d{4}$/.test(otpVal)) { showToast('Invalid OTP','Enter 4-digit OTP',2000); return; }
+      try {
+        const res = await fetch(`${BACKEND}/complete/${encodeURIComponent(reqId)}`, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ otp: Number(otpVal) }) });
+        const j = await res.json();
+        if (j.status === 'success') {
+          otpSuccess.style.display = 'block';
+          otpStatus.classList.add('on'); otpStatus.innerHTML = '<span class="dot"></span> OTP verified';
+          updatePaymentQR(currentPaymentAmount || 0);
+          paymentOverlay.style.display = 'flex';
+          showToast('OTP verified','Proceed to collect payment',2500);
+        } else {
+          showToast('OTP failed', j.message || 'Incorrect OTP', 2500);
+          // optional shake animation (light)
+          otpWrapper.animate([{ transform:'translateX(-6px)'},{ transform:'translateX(6px)'},{ transform:'translateX(0)'}], { duration:320 });
+        }
+      } catch(e){ console.error(e); showToast('OTP error','Could not verify OTP',2500); }
+    });
+
+    function updatePaymentQR(amount) {
+      const upiUrl = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent('Fuel-On-Call')}&am=${amount}&cu=INR&tn=${encodeURIComponent('Fuel-On-Call payment')}`;
+      const qrApi = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(upiUrl)}`;
+      upiQr.src = qrApi;
+      qrAmount.textContent = amount ? `Amount: ₹${amount}` : 'Amount: ₹0';
+    }
+
+    btnPaymentClose.addEventListener('click', ()=> paymentOverlay.style.display = 'none');
+
+    btnPaymentDone.addEventListener('click', async ()=> {
+      paymentOverlay.style.display = 'none';
+      successOverlay.style.display = 'flex';
+      showToast('Delivery complete','Job closed',2000);
+      try { if (currentReqId) await fetch(`${BACKEND}/job/${encodeURIComponent(currentReqId)}/close`, { method:'POST' }); } catch(e){ console.warn('closing job failed', e); }
+      setTimeout(()=> location.reload(), 1600);
+    });
+
+    /* offline/online */
+    window.addEventListener('offline', ()=> showToast('Offline','Connection lost',2000));
+    window.addEventListener('online', ()=> showToast('Online','Connection restored',2000));
+
+    /* small battery simulation */
+    function startBatterySim() {
+      batteryText.textContent = batteryLevel + '%';
+      if (batteryTimer) clearInterval(batteryTimer);
+      batteryTimer = setInterval(()=> { batteryLevel = Math.max(18, batteryLevel - 1); batteryText.textContent = batteryLevel + '%'; }, 60000);
+    }
+
+    /* persist partner id to localStorage */
+    (function loadPartnerId(){
+      const saved = localStorage.getItem('partner_id');
+      if (saved) {
+        partnerIdInput.value = saved;
+        partnerIdInput.style.boxShadow = '0 0 14px rgba(34,197,94,0.18)';
+        setTimeout(()=> partnerIdInput.style.boxShadow = '', 1600);
+      }
+    })();
+    partnerIdInput.addEventListener('input', ()=> {
+      localStorage.setItem('partner_id', partnerIdInput.value);
+    });
+
+    /* init */
+    window.addEventListener('load', ()=> { initMap(); startBatterySim(); jobCard.classList.add('hidden'); otpCard.classList.add('hidden'); });
+
+    window.addEventListener('beforeunload', ()=> { if (watcherId !== null) { try { navigator.geolocation.clearWatch(watcherId); } catch(e){} } });
+  </script>
+</body>
+</html>

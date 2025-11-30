@@ -1,0 +1,747 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Fuel-On-Call | Rider App (Final)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- MapLibre -->
+  <link href="https://unpkg.com/maplibre-gl@3.6.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@3.6.1/dist/maplibre-gl.js"></script>
+
+  <style>
+    /* === Theme tokens (Neo-Blue Glass) === */
+    :root {
+      --bg-1: #eef6ff;
+      --bg-2: #f0fbff;
+      --card: #ffffff;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-2: #1d4ed8;
+      --danger: #ef4444;
+      --glass-border: rgba(37,99,235,0.09);
+      --shadow: 0 20px 50px rgba(37,99,235,0.06);
+      --pill-bg: #e8f3ff;
+    }
+
+    /* dark mode tokens */
+    body.dark-mode {
+      --bg-1: #061024;
+      --bg-2: #020617;
+      --card: rgba(7,10,18,0.85);
+      --muted: #9aa7bb;
+      --accent: #2b6ef6;
+      --accent-2: #5b7be8;
+      --glass-border: rgba(255,255,255,0.04);
+      --shadow: 0 20px 50px rgba(0,0,0,0.6);
+      --pill-bg: rgba(255,255,255,0.03);
+    }
+
+    /* Reset & layout */
+    * { box-sizing: border-box; }
+    html,body { height:100%; margin:0; font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; -webkit-font-smoothing:antialiased; }
+    body {
+      background: linear-gradient(135deg,var(--bg-1),var(--bg-2));
+      color: #0b1220;
+      transition: background .32s ease, color .32s ease;
+      padding: 20px;
+    }
+    body.dark-mode { color: #e6eef8; }
+
+    .app { max-width: 1120px; margin: 0 auto; }
+
+    /* HERO */
+    .hero {
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:18px 20px;
+      border-radius:14px;
+      background: linear-gradient(90deg,var(--accent),var(--accent-2));
+      color: white;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+    .hero-center { flex:1; text-align:center; }
+    .hero-title { font-size:32px; font-weight:900; margin:0; letter-spacing:0.3px; }
+    .hero-sub { font-size:13px; opacity:0.95; margin-top:6px; }
+
+    .hero-actions { display:flex; gap:10px; align-items:center; }
+    .theme-toggle {
+      width:44px; height:44px; border-radius:999px; border:none; background:rgba(255,255,255,0.12); color:white; cursor:pointer;
+      display:inline-flex; align-items:center; justify-content:center; font-size:18px;
+    }
+
+    /* Layout columns */
+    .layout { display:grid; grid-template-columns: 1.35fr 1fr; gap: 18px; }
+    @media(max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+    /* Cards */
+    .card {
+      background: var(--card);
+      border-radius:14px;
+      padding:14px;
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow);
+    }
+    body.dark-mode .card { border-color: var(--glass-border); }
+
+    .card-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+    .card-title { font-size:18px; font-weight:800; }
+
+    /* Map */
+    #map { width:100%; height:380px; border-radius:12px; overflow:hidden; }
+
+    /* form */
+    label { font-size:13px; font-weight:700; color:var(--muted); display:block; margin-top:8px; }
+    input, select { margin-top:6px; padding:10px 12px; border-radius:10px; border:1px solid #e6eef8; width:100%; font-size:14px; background: transparent; }
+    input:focus, select:focus { outline:none; border-color:var(--accent); box-shadow: 0 0 0 6px rgba(37,99,235,0.06); background: #fff; }
+
+    .btn-row { display:flex; gap:10px; margin-top:10px; flex-wrap:wrap; }
+    button { border-radius:999px; border:none; padding:10px 16px; font-weight:800; cursor:pointer; }
+    .btn-secondary { background:#eef2ff; color:var(--accent); border:1px solid rgba(37,99,235,0.08); }
+    .btn-primary { background: linear-gradient(135deg,var(--accent),var(--accent-2)); color:white; box-shadow:0 10px 26px rgba(37,99,235,0.18); }
+
+    .btn-emergency {
+      margin-top:14px; width:100%; background: linear-gradient(135deg,#ff7a7a,#ef4444); color:white; padding:14px; border-radius:12px;
+      font-size:18px; font-weight:900; letter-spacing:0.02em; position:relative; overflow:hidden;
+      box-shadow: 0 18px 48px rgba(239,68,68,0.12);
+    }
+    .btn-emergency::after { content:""; position:absolute; left:-40%; top:0; width:40%; height:100%; background: linear-gradient(120deg, rgba(255,255,255,0.32), transparent); transform:skewX(-18deg); animation:shine 2.8s infinite; }
+    @keyframes shine { 0% { left:-40% } 40% { left:120% } 100% { left:120% } }
+
+    /* status */
+    .status-text { margin-top:10px; padding:12px; border-radius:12px; background: linear-gradient(90deg,#f0f7ff,#eef6ff); border: 1px solid rgba(37,99,235,0.06); }
+    body.dark-mode .status-text { background: linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-color: rgba(255,255,255,0.03); }
+
+    .pill-id { font-size:13px; padding:6px 12px; border-radius:999px; background:var(--pill-bg); color:var(--accent); font-weight:800; display:inline-flex; align-items:center; gap:8px; }
+    .pill-dot { width:8px; height:8px; border-radius:999px; background:#22c55e; box-shadow:0 0 0 4px rgba(34,197,94,0.12); }
+
+    /* metrics */
+    .metrics { margin-top:12px; padding:10px; border-radius:12px; background:#f8fafc; border:1px dashed rgba(37,99,235,0.06); font-size:13px; color:var(--muted); display:flex; gap:12px; flex-wrap:wrap; }
+    body.dark-mode .metrics { background: rgba(255,255,255,0.02); border-color: rgba(255,255,255,0.03); }
+
+    /* price card */
+    .price-card { margin-top:10px; padding:10px; border-radius:12px; background:#fff; border:1px solid rgba(37,99,235,0.06); font-size:13px; }
+    body.dark-mode .price-card { background: rgba(255,255,255,0.02); border-color: rgba(255,255,255,0.03); }
+
+    .price-row { display:flex; justify-content:space-between; margin-top:6px; }
+    .price-total { margin-top:8px; padding-top:8px; border-top: 1px dashed rgba(37,99,235,0.06); }
+
+    /* location search results */
+    .location-results { position:absolute; top:110%; left:0; right:0; background:var(--card); border-radius:12px; box-shadow:0 14px 32px rgba(2,6,23,0.06); z-index:50; max-height:220px; overflow:auto; border:1px solid rgba(2,6,23,0.04); }
+    .location-result-item { padding:8px 12px; cursor:pointer; }
+    .location-result-item:hover { background:#eef6ff; }
+
+    /* toast */
+    .toast-container { position: fixed; right:16px; bottom:16px; z-index:10000; display:flex; flex-direction:column; gap:8px; }
+    .toast { min-width:220px; padding:10px 12px; border-radius:12px; background:#0f172a; color:#fff; font-size:13px; box-shadow:0 12px 30px rgba(2,6,23,0.45); }
+    .toast-title { font-weight:800; margin-bottom:4px; }
+
+    /* small buttons row */
+    .small-actions { display:flex; gap:8px; margin-top:12px; align-items:center; }
+    .small-actions button { padding:8px 12px; font-size:13px; border-radius:10px; }
+
+    /* arrival modal */
+    .arrival-card { max-width:360px; width:90%; text-align:center; }
+
+    @media (max-width:900px) {
+      .hero { flex-direction:column; text-align:center; gap:8px; }
+      .hero-right { margin-top:8px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+
+    <!-- HERO -->
+    <div class="hero" role="banner">
+      <div></div>
+      <div class="hero-center">
+        <div class="hero-title">Fuel-On-Call • Rider</div>
+        <div class="hero-sub">Tap • Track • Tank — Demo</div>
+      </div>
+      <div class="hero-actions">
+        <div class="pill-id" title="Demo mode"><span class="pill-dot"></span> Demo</div>
+        <button id="themeToggle" class="theme-toggle" title="Toggle theme">🌙</button>
+      </div>
+    </div>
+
+    <div class="layout">
+      <!-- LEFT: Map & Partner -->
+      <div class="card" id="leftCard">
+        <div class="card-header">
+          <div class="card-title">Request & Partner</div>
+          <div id="statusPill" class="pill-id"><span class="pill-dot"></span> <span id="statusTextPill">Waiting</span></div>
+        </div>
+
+        <div id="statusBox" class="status-text">
+          <strong>STATUS — No active request.</strong>
+        </div>
+
+        <div style="margin-top:12px; font-weight:800">Live Map</div>
+        <div id="map"></div>
+
+        <div class="metrics" id="metricBox" style="display:none">
+          <div><strong>Distance:</strong> <span id="distText">—</span></div>
+          <div><strong>ETA:</strong> <span id="etaText">—</span></div>
+          <div><strong>Partner:</strong> <span id="partnerName">—</span></div>
+          <div><strong>Phone:</strong> <span id="partnerPhone">—</span></div>
+          <div><strong>Vehicle:</strong> <span id="partnerVehicle">—</span></div>
+        </div>
+
+        <div id="otpBlock" class="status-text" style="display:none; margin-top:12px;">
+          <div style="font-size:12px;font-weight:800;color:var(--accent)">DELIVERY OTP</div>
+          <div id="otpValue" style="font-size:34px;font-weight:900;letter-spacing:0.28em;margin-top:6px">0000</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:6px">Share this OTP only with the assigned partner on arrival.</div>
+        </div>
+
+        <div style="display:flex;gap:8px;align-items:center;margin-top:12px">
+          <button id="btnCallPartner" class="btn-secondary" style="display:none">📞 Call Partner</button>
+          <button id="btnShareLive" class="btn-secondary" style="display:none">🔗 Share live location</button>
+          <button id="btnWhatsApp" class="btn-secondary" style="display:none">💬 WhatsApp</button>
+        </div>
+      </div>
+
+      <!-- RIGHT: Form -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Request fuel</div>
+          <div id="reqIdChip" class="pill-id" style="display:none"><span class="pill-dot"></span> <span id="reqIdText"></span></div>
+        </div>
+
+        <label>Your name</label>
+        <input id="name" placeholder="e.g., Eshwar Sai Goud Panjala" />
+
+        <label>Phone number</label>
+        <input id="phone" placeholder="10-digit mobile (9876543210)" />
+
+        <label>Quantity (litres)</label>
+        <select id="qty">
+          <option value="1">1 L</option>
+          <option value="2" selected>2 L</option>
+          <option value="3">3 L</option>
+        </select>
+
+        <label>Location (for you or your friend)</label>
+        <div class="btn-row">
+          <button id="btnLocate" class="btn-secondary">📍 Use my location</button>
+          <button id="btnRequest" class="btn-primary" disabled>Request fuel now</button>
+        </div>
+
+        <label style="margin-top:12px">Search location manually</label>
+        <div style="position:relative">
+          <input id="locationSearch" placeholder="Type address, area, or place…" />
+          <div id="locationResults" class="location-results" style="display:none"></div>
+        </div>
+
+        <button id="btnEmergency" class="btn-emergency">🚨 EMERGENCY — I AM ALONE</button>
+
+        <div class="price-card" id="priceCard" style="display:none">
+          <div style="font-weight:800">Fare breakdown (demo pricing)</div>
+          <div class="price-row"><div id="priceFuelLabel">Fuel</div><div id="priceFuelValue">₹0</div></div>
+          <div class="price-row"><div>Delivery fee</div><div id="priceDeliveryValue">₹0</div></div>
+          <div class="price-row price-total"><div>Estimated total</div><div id="priceTotalValue">₹0</div></div>
+        </div>
+
+        <div class="chip-inline">24/7 emergency • Pilot demo • Live partner tracking</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- arrival modal -->
+  <div id="arrivalModal" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,0.6);align-items:center;justify-content:center;z-index:9999">
+    <div class="arrival-card card" style="text-align:center">
+      <div style="font-size:18px;font-weight:900">Partner is arriving</div>
+      <div style="margin-top:8px;color:var(--muted)">Your fuel partner is very close. Please be ready with your vehicle.</div>
+      <div id="arrivalDistanceText" style="margin-top:10px;font-weight:700;color:var(--accent)"></div>
+      <div style="margin-top:12px"><button id="arrivalClose" class="btn-primary">Got it</button></div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+<script>
+/* ================== CONFIG ================== */
+const BACKEND = "http://127.0.0.1:8000"; // change if your backend is at another host
+const MAPTILER_KEY = "80uUhrXbnKUoHndn7ZN8";
+
+const FUEL_PRICE_PER_L = 110;
+const BASE_DELIVERY_FEE = 20;
+const PER_KM_FEE = 8;
+const MIN_DELIVERY_FEE = 40;
+
+/* ========== STATE ========== */
+let map, userMarker, partnerMarker, routeInitialized = false;
+let riderLatLng = null;
+let currentLocation = null;
+let currentRequestId = null;
+let pollTimer = null;
+let arrivalAlertShown = false;
+let currentQty = 2;
+
+/* ========== UI references ========== */
+const statusBox = document.getElementById("statusBox");
+const statusTextPill = document.getElementById("statusTextPill");
+const metricBox = document.getElementById("metricBox");
+const distText = document.getElementById("distText");
+const etaText = document.getElementById("etaText");
+const partnerNameEl = document.getElementById("partnerName");
+const partnerPhoneEl = document.getElementById("partnerPhone");
+const partnerVehicleEl = document.getElementById("partnerVehicle");
+const otpBlock = document.getElementById("otpBlock");
+const otpValueEl = document.getElementById("otpValue");
+const reqIdChip = document.getElementById("reqIdChip");
+const reqIdText = document.getElementById("reqIdText");
+const priceCard = document.getElementById("priceCard");
+const priceFuelLabel = document.getElementById("priceFuelLabel");
+const priceFuelValue = document.getElementById("priceFuelValue");
+const priceDeliveryValue = document.getElementById("priceDeliveryValue");
+const priceTotalValue = document.getElementById("priceTotalValue");
+const btnCallPartner = document.getElementById("btnCallPartner");
+const btnShareLive = document.getElementById("btnShareLive");
+const btnWhatsApp = document.getElementById("btnWhatsApp");
+const arrivalModal = document.getElementById("arrivalModal");
+const arrivalDistanceText = document.getElementById("arrivalDistanceText");
+const arrivalClose = document.getElementById("arrivalClose");
+
+/* ========== THEME: persisted + system preference ========== */
+const themeToggle = document.getElementById("themeToggle");
+(function initTheme(){
+  const saved = localStorage.getItem("fuel_theme");
+  if(saved) {
+    if(saved === "dark") document.body.classList.add("dark-mode");
+    else document.body.classList.remove("dark-mode");
+  } else {
+    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if(prefersDark) document.body.classList.add("dark-mode");
+  }
+  themeToggle.textContent = document.body.classList.contains("dark-mode") ? "🌞" : "🌙";
+})();
+themeToggle.addEventListener("click", ()=>{
+  const isDark = document.body.classList.toggle("dark-mode");
+  themeToggle.textContent = isDark ? "🌞" : "🌙";
+  localStorage.setItem("fuel_theme", isDark ? "dark" : "light");
+});
+
+/* ========== Toast helper ========== */
+function showToast(title, message, time=3000){
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.innerHTML = `<div class="toast-title">${title}</div><div>${message}</div>`;
+  document.getElementById("toastContainer").appendChild(el);
+  setTimeout(()=>{ el.style.opacity = "0"; setTimeout(()=>el.remove(), 300); }, time);
+}
+
+/* ========== Initialize MapLibre ========== */
+function initMap(){
+  map = new maplibregl.Map({
+    container: "map",
+    style: `https://api.maptiler.com/maps/streets/style.json?key=${MAPTILER_KEY}`,
+    center: [78.9629,20.5937],
+    zoom: 4
+  });
+  map.addControl(new maplibregl.NavigationControl(), "top-right");
+  map.on("load", ()=>{ /* ready */ });
+}
+initMap();
+
+/* ========== Markers & Route ========== */
+function setUserMarker(lat, lng) {
+    riderLatLng = { lat, lng };
+
+    if (!userMarker) {
+        userMarker = new maplibregl.Marker({ color: "#2563eb" })
+            .setLngLat([lng, lat])
+            .addTo(map);
+    } else {
+        userMarker.setLngLat([lng, lat]);
+    }
+
+    // Move map to location (2-step to fix wrong positioning)
+    map.setCenter([lng, lat]);
+    map.setZoom(15);
+
+    // 🔥 FORCE map to update (fix for old Gachibowli cache)
+    setTimeout(() => {
+        map.jumpTo({ center: [lng, lat], zoom: 15 });
+    }, 300);
+
+    document.getElementById("btnRequest").disabled = false;
+}
+function setPartnerMarker(lat,lng){
+  if(!partnerMarker){
+    const el = document.createElement("div");
+    el.className = "partner-marker";
+    el.textContent = "⛽";
+    partnerMarker = new maplibregl.Marker({ element: el }).setLngLat([lng,lat]).addTo(map);
+  } else partnerMarker.setLngLat([lng,lat]);
+  // don't auto-recenter partner if user is viewing map; we keep the map stable
+}
+
+/* route drawing */
+function updateRouteLine(){
+  if(!map || !partnerMarker || !riderLatLng) return;
+  const p = partnerMarker.getLngLat();
+  const coords = [[p.lng,p.lat],[riderLatLng.lng,riderLatLng.lat]];
+  const routeData = { type: "Feature", geometry: { type: "LineString", coordinates: coords } };
+  if(!routeInitialized){
+    if(!map.getSource("route")) map.addSource("route", { type: "geojson", data: routeData });
+    map.addLayer({
+      id: "route-line",
+      type: "line",
+      source: "route",
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": "#2563eb", "line-width": 4, "line-opacity": 0.9 }
+    });
+    routeInitialized = true;
+  } else {
+    try { map.getSource("route").setData(routeData); } catch(e){ /* ignore */ }
+  }
+}
+
+/* ========== Distance helpers ========== */
+function deg2rad(d){ return d * Math.PI / 180; }
+function haversine(lat1, lon1, lat2, lon2){
+  const R = 6371;
+  const dLat = deg2rad(lat2 - lat1);
+  const dLon = deg2rad(lon2 - lon1);
+  const a = Math.sin(dLat/2)**2 + Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) * Math.sin(dLon/2)**2;
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  return R * c;
+}
+function estimateETA(distKm){ const speed = 30; return Math.max(1, Math.round((distKm / speed) * 60)); }
+
+/* MapTiler directions -> road distance (fallback to haversine) */
+async function getRoadDistance(lat1, lon1, lat2, lon2){
+  try {
+    const url = `https://api.maptiler.com/directions/driving/${lon1},${lat1};${lon2},${lat2}.json?key=${MAPTILER_KEY}`;
+    const res = await fetch(url);
+    if(!res.ok) throw new Error("directions failed");
+    const data = await res.json();
+    const meters = data.routes?.[0]?.distance;
+    if(!meters) throw new Error("no distance");
+    return meters / 1000;
+  } catch(e) {
+    console.warn("Directions failed -> falling back to haversine", e);
+    return haversine(lat1,lon1,lat2,lon2);
+  }
+}
+
+/* ========== Pricing UI ========== */
+function updatePricingFromDistance(distKm){
+  if(!Number.isFinite(distKm)) return;
+  currentQty = Number(document.getElementById("qty").value) || currentQty || 1;
+  const fuelCost = currentQty * FUEL_PRICE_PER_L;
+  let deliveryFee = BASE_DELIVERY_FEE + PER_KM_FEE * distKm;
+  if(deliveryFee < MIN_DELIVERY_FEE) deliveryFee = MIN_DELIVERY_FEE;
+  const total = Math.round(fuelCost + deliveryFee);
+  priceCard.style.display = "block";
+  priceFuelLabel.textContent = `Fuel (${currentQty}L × ₹${FUEL_PRICE_PER_L}/L)`;
+  priceFuelValue.textContent = `₹${fuelCost.toFixed(0)}`;
+  priceDeliveryValue.textContent = `₹${deliveryFee.toFixed(0)}`;
+  priceTotalValue.textContent = `₹${total}`;
+}
+
+/* ========== Location (Use my location) ========== */
+document.getElementById("btnLocate").addEventListener("click", () => {
+    if (!navigator.geolocation) {
+        alert("Geolocation not supported");
+        return;
+    }
+
+    showToast("Location", "Requesting accurate GPS…");
+
+    navigator.geolocation.getCurrentPosition(pos => {
+        const { latitude, longitude, accuracy } = pos.coords;
+
+        console.log("GPS Accuracy:", accuracy, "meters");
+
+        // If GPS is inaccurate (cached location), force a refresh
+        if (accuracy > 100) {
+            alert("GPS accuracy low. Retrying…");
+
+            navigator.geolocation.getCurrentPosition(pos2 => {
+                setChosenLocation(
+                    pos2.coords.latitude,
+                    pos2.coords.longitude,
+                    "Live GPS location"
+                );
+            }, 
+            () => alert("Still inaccurate. Move to open sky."),
+            { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
+
+            return;
+        }
+
+        // GOOD location
+        setChosenLocation(latitude, longitude, "Live GPS location");
+
+    }, err => {
+        alert("Could not get location. Please enable GPS and allow permission.");
+    }, {
+        enableHighAccuracy: true,
+        timeout: 15000,
+        maximumAge: 0   // 🔥 prevents cached location
+    });
+});
+
+/* auto-check permission on load and use if already allowed (non-blocking) */
+if(navigator.permissions){
+  navigator.permissions.query({ name: 'geolocation' }).then(p => {
+    if(p.state === 'granted'){
+      navigator.geolocation.getCurrentPosition(pos => {
+        setChosenLocation(pos.coords.latitude, pos.coords.longitude, "Auto GPS");
+      }, ()=>{});
+    }
+  }).catch(()=>{});
+}
+
+/* helper to set chosen location (GPS or manual) */
+function setChosenLocation(lat, lng, label) {
+    currentLocation = { lat, lng };
+    setUserMarker(lat, lng);
+    document.getElementById("btnRequest").disabled = false;
+
+    // Google Maps Link
+    const mapsUrl = `https://www.google.com/maps?q=${lat},${lng}`;
+
+    // Detect if GPS or manual
+    const isGPS = (
+        label.toLowerCase().includes("gps") ||
+        label === "Live GPS location" ||
+        label === "Auto GPS"
+    );
+
+    const badge = isGPS
+        ? `<span style="
+            background:#d1fae5;
+            color:#065f46;
+            padding:4px 10px;
+            border-radius:6px;
+            font-weight:700;
+            font-size:12px;">
+            GPS Detected ✓</span>`
+        : `<span style="
+            background:#e0e7ff;
+            color:#3730a3;
+            padding:4px 10px;
+            border-radius:6px;
+            font-weight:700;
+            font-size:12px;">
+            Location Set ✓</span>`;
+
+    statusBox.innerHTML = `
+        <strong>STATUS —</strong> ${badge}
+
+        <div style="margin-top:6px">
+            <a href="${mapsUrl}" target="_blank"
+               style="font-weight:700;color:var(--accent);text-decoration:underline;">
+               Open in Google Maps
+            </a>
+        </div>
+
+        <div style="margin-top:4px;font-size:12px;color:var(--muted)">
+            ${label}
+        </div>
+    `;
+
+    updatePricingFromDistance(0);
+}
+
+/* ========== Manual geocode search (MapTiler) ========== */
+let searchTimer = null;
+const locationSearch = document.getElementById("locationSearch");
+locationSearch.addEventListener("input", (e) => {
+  const q = e.target.value.trim();
+  const resultsEl = document.getElementById("locationResults");
+  if(searchTimer) clearTimeout(searchTimer);
+  if(q.length < 3){ resultsEl.style.display = "none"; return; }
+  resultsEl.style.display = "block";
+  resultsEl.innerHTML = `<div class="location-result-item">Searching…</div>`;
+  searchTimer = setTimeout(()=> geocodeQuery(q), 420);
+});
+
+async function geocodeQuery(query){
+  try {
+    const url = `https://api.maptiler.com/geocoding/${encodeURIComponent(query)}.json?key=${MAPTILER_KEY}&limit=6`;
+    const res = await fetch(url); const data = await res.json();
+    const resultsEl = document.getElementById("locationResults");
+    resultsEl.innerHTML = "";
+    const features = data.features || [];
+    if(!features.length){ resultsEl.innerHTML = `<div class="location-result-item">No results</div>`; return; }
+    features.forEach(f => {
+      const [lng, lat] = f.center;
+      const name = f.text || "Location";
+      const full = f.place_name || "";
+      const div = document.createElement("div");
+      div.className = "location-result-item";
+      div.innerHTML = `<div style="font-weight:700">${name}</div><div style="font-size:12px;color:var(--muted)">${full}</div>`;
+      div.addEventListener("click", ()=>{ locationSearch.value = full || name; document.getElementById("locationResults").style.display = "none"; setChosenLocation(lat, lng, full || name); });
+      resultsEl.appendChild(div);
+    });
+  } catch(e) {
+    console.error(e);
+    document.getElementById("locationResults").innerHTML = `<div class="location-result-item">Error searching</div>`;
+  }
+}
+document.addEventListener("click", (ev)=> {
+  if(!document.getElementById("locationSearch").contains(ev.target) && !document.getElementById("locationResults").contains(ev.target)){
+    document.getElementById("locationResults").style.display = "none";
+  }
+});
+
+/* ========== Phone validation ========== */
+const phoneInput = document.getElementById("phone");
+phoneInput.addEventListener("input", (e) => {
+  const digits = e.target.value.replace(/\D/g,'').slice(0,10);
+  e.target.value = digits;
+});
+function validPhone(v){ return /^\d{10}$/.test(v); }
+
+/* ========== Send Request (normal/emergency) ========== */
+async function sendRequest(isEmergency=false){
+  if(!currentLocation){ alert("Please set or search a location first."); return; }
+  const name = document.getElementById("name").value.trim() || (isEmergency ? "Emergency User" : "Anonymous");
+  const phone = document.getElementById("phone").value.trim();
+  if(!validPhone(phone)){ alert("Please enter a valid 10-digit phone number."); return; }
+  const qty = Number(document.getElementById("qty").value) || 1;
+  const payload = { name, phone, qty, payment: "none", lat: currentLocation.lat, lng: currentLocation.lng, emergency: isEmergency };
+  try {
+    statusBox.innerHTML = `<strong>STATUS — Sending ${isEmergency ? "EMERGENCY" : "request"}…</strong>`;
+    const url = isEmergency ? `${BACKEND}/emergency` : `${BACKEND}/request`;
+    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const data = await res.json();
+    currentRequestId = data.request_id || null;
+    if(currentRequestId){
+      reqIdChip.style.display = "inline-flex"; reqIdText.textContent = currentRequestId;
+      otpBlock.style.display = "block"; otpValueEl.textContent = data.otp || "----";
+      partnerNameEl.textContent = (data.assigned_partner && data.assigned_partner.name) || "—";
+      partnerPhoneEl.textContent = (data.assigned_partner && data.assigned_partner.phone) || "—";
+      partnerVehicleEl.textContent = (data.assigned_partner && data.assigned_partner.vehicle) || "—";
+      metricBox.style.display = "flex";
+      btnCallPartner.style.display = "inline-flex";
+      btnShareLive.style.display = "inline-flex";
+      btnWhatsApp.style.display = "inline-flex";
+
+      btnCallPartner.onclick = ()=> { window.location.href = `tel:${(data.assigned_partner && data.assigned_partner.phone) || ''}`; };
+
+      // Share live location -> create share token on backend then open returned url
+      btnShareLive.onclick = async ()=> {
+        try {
+          const sres = await fetch(`${BACKEND}/share/${currentRequestId}`, { method: "POST" });
+          const sdata = await sres.json();
+          if(sdata.url) {
+            window.open(sdata.url, "_blank");
+          } else {
+            alert("Could not create share link.");
+          }
+        } catch(e){ console.error(e); alert("Could not create share link."); }
+      };
+
+      // WhatsApp share: open using text + share URL (use backend share to get a token)
+      btnWhatsApp.onclick = async () => {
+        try {
+          const sres = await fetch(`${BACKEND}/share/${currentRequestId}`, { method: "POST" });
+          const sdata = await sres.json();
+          const shareUrl = sdata.url || `${window.location.origin}/share_track.html?token=${sdata.share_token}`;
+          const text = encodeURIComponent(`Track my Fuel-On-Call delivery here: ${shareUrl}`);
+          window.open(`https://wa.me/?text=${text}`, "_blank");
+        } catch(e){ console.error(e); alert("WhatsApp share failed."); }
+      };
+
+      statusBox.innerHTML = `<strong>STATUS — Assigned</strong><div style="margin-top:8px;font-size:12px;color:var(--muted)">Request ID: <span style="font-weight:800">${currentRequestId}</span></div>`;
+      showToast("Request sent", "Partner assigned (demo).");
+      if(pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(pollStatus, 4000);
+      pollStatus();
+    } else {
+      alert("Failed to create request. Check backend logs.");
+    }
+  } catch(e){
+    console.error(e);
+    alert("Failed to send request. Is backend running?");
+  }
+}
+document.getElementById("btnRequest").addEventListener("click", ()=> sendRequest(false));
+document.getElementById("btnEmergency").addEventListener("click", ()=> { if(confirm("Send EMERGENCY request?")) sendRequest(true); });
+
+/* ========== Poll status from backend ========== */
+async function pollStatus(){
+  if(!currentRequestId) return;
+  try {
+    const res = await fetch(`${BACKEND}/status/${currentRequestId}`);
+    const data = await res.json();
+    const st = (data.status || "").toUpperCase();
+    statusTextPill.textContent = st;
+    // assigned partner
+    if(data.assigned_partner) {
+      partnerNameEl.textContent = data.assigned_partner.name || "—";
+      partnerPhoneEl.textContent = data.assigned_partner.phone || "—";
+      partnerVehicleEl.textContent = data.assigned_partner.vehicle || "—";
+      btnCallPartner.style.display = "inline-flex";
+      btnShareLive.style.display = "inline-flex";
+      btnWhatsApp.style.display = "inline-flex";
+      btnCallPartner.onclick = ()=> { window.location.href = `tel:${data.assigned_partner.phone}`; };
+
+      const loc = data.assigned_partner.current_location;
+      if(loc && riderLatLng){
+        setPartnerMarker(loc.lat, loc.lng);
+        // compute distance -> show and update pricing & ETA
+        const dist = await getRoadDistance(riderLatLng.lat, riderLatLng.lng, loc.lat, loc.lng);
+        distText.textContent = dist.toFixed(2) + " km";
+        etaText.textContent = estimateETA(dist) + " min";
+        updatePricingFromDistance(dist);
+        updateRouteLine();
+
+        if(dist < 0.5 && !arrivalAlertShown){
+          arrivalDistanceText.textContent = `Current distance: ${dist.toFixed(2)} km`;
+          arrivalModal.style.display = "flex";
+          arrivalAlertShown = true;
+          showToast("Partner arriving","Please be ready.");
+        }
+      } else {
+        distText.textContent = "—"; etaText.textContent = "—";
+      }
+    }
+
+    if(data.status === "delivered"){
+      statusBox.innerHTML = `<strong>STATUS — DELIVERED</strong>`;
+      showToast("Delivered", "Thank you for using Fuel-On-Call!");
+      if(pollTimer) clearInterval(pollTimer);
+    }
+  } catch(e) {
+    console.error(e);
+  }
+}
+
+/* ========== Arrival modal close ========== */
+arrivalClose.addEventListener("click", ()=> { arrivalModal.style.display = "none"; arrivalAlertShown = true; });
+
+/* ========== Utility: when qty changes update pricing (approx) ========== */
+document.getElementById("qty").addEventListener("change", ()=> {
+  const approxDist = 2; // if no partner assigned, show small example
+  if(currentLocation) updatePricingFromDistance(approxDist);
+});
+
+/* ========== On load: try to set location automatically if permission already granted (non-blocking) ========== */
+if(navigator.geolocation && navigator.permissions) {
+navigator.permissions && navigator.permissions.query({ name: 'geolocation' }).then(p => {
+    if (p.state === 'granted') {
+        navigator.geolocation.getCurrentPosition(pos => {
+            setChosenLocation(
+                pos.coords.latitude,
+                pos.coords.longitude,
+                "Auto GPS"
+            );
+        },
+        () => {},
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+    }
+}).catch(() => {});
+
+}
+
+/* ========== END ========== */
+</script>
+</body>
+</html>

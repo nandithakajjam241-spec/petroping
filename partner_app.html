@@ -1,0 +1,929 @@
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Fuel-On-Call • Partner</title>
+
+<!-- MapLibre -->
+<link href="https://unpkg.com/maplibre-gl@3.6.1/dist/maplibre-gl.css" rel="stylesheet" />
+<script src="https://unpkg.com/maplibre-gl@3.6.1/dist/maplibre-gl.js"></script>
+
+<style>
+
+/* ========================= */
+/*       RIDER STYLE UI      */
+/* ========================= */
+
+:root {
+  --bg-light: #eef3ff;
+  --card: #ffffff;
+  --text: #0f172a;
+  --muted: #64748b;
+  --blue: #2563eb;
+  --blue-dark: #1e3a8a;
+  --radius: 20px;
+  --shadow: 0 10px 25px rgba(0,0,0,0.08);
+  --success: #16a34a;
+  --danger: #dc2626;
+}
+
+/* Light + Dark Themes */
+body {
+  margin: 0;
+  background: var(--bg-light);
+  font-family: system-ui, sans-serif;
+  color: var(--text);
+  transition: 0.2s ease;
+}
+
+body.dark {
+  background: #0a1220;
+  color: #e2e8f0;
+}
+
+/* ========================= */
+/*         HEADER            */
+/* ========================= */
+
+.header-full {
+  background: var(--blue);
+  padding: 22px;
+  color: white;
+  text-align: center;
+  border-bottom-left-radius: 20px;
+  border-bottom-right-radius: 20px;
+  position: relative;
+}
+
+.header-title {
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.header-sub {
+  font-size: 14px;
+  opacity: 0.9;
+}
+
+.header-right {
+  position: absolute;
+  right: 20px;
+  top: 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Circular Theme Toggle */
+.theme-toggle {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: white;
+  color: var(--blue-dark);
+  border: none;
+  font-size: 18px;
+  cursor: pointer;
+  box-shadow: 0 0 10px rgba(255,255,255,0.4);
+  transition: 0.2s;
+}
+
+body.dark .theme-toggle {
+  background: #0f172a;
+  color: #e2e8f0;
+}
+
+/* ========================= */
+/*           CARDS           */
+/* ========================= */
+
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 20px 24px;
+  margin-top: 22px;
+}
+
+body.dark .card {
+  background: #111827;
+}
+
+/* ========================= */
+/*            MAP            */
+/* ========================= */
+
+#map {
+  width: 100%;
+  height: 330px;
+  border-radius: 16px;
+  box-shadow: 0 15px 40px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+
+/* ========================= */
+/*       STATUS PILLS        */
+/* ========================= */
+
+.status-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: #e2e8f0;
+  color: #1e293b;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 6px;
+}
+
+.status-on {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.status-alert {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+/* Emergency blinking */
+.emergency-blink {
+  animation: blink 0.8s infinite;
+}
+
+@keyframes blink {
+  0% { background: #fee2e2; }
+  50% { background: #fecaca; }
+  100% { background: #fee2e2; }
+}
+
+/* ========================= */
+/*       RINGING ANIMATION   */
+/* ========================= */
+
+.job-ring {
+  animation: ring 0.4s infinite alternate;
+}
+
+@keyframes ring {
+  0% { transform: scale(1); }
+  100% { transform: scale(1.06); }
+}
+
+/* ========================= */
+/*        OTP SEGMENTED      */
+/* ========================= */
+
+.otp-boxes {
+  display: flex;
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.otp-box {
+  width: 52px;
+  height: 52px;
+  background: #f1f5f9;
+  border-radius: 12px;
+  font-size: 22px;
+  font-weight: 700;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+body.dark .otp-box {
+  background: #1e293b;
+}
+
+/* ========================= */
+/*     SUCCESS POPUP         */
+/* ========================= */
+
+.overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.45);
+  backdrop-filter: blur(4px);
+  z-index: 9999;
+  align-items: center;
+  justify-content: center;
+}
+
+.success-card {
+  background: white;
+  padding: 26px;
+  border-radius: 16px;
+  width: 360px;
+  text-align: center;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+  animation: pop 0.3s ease;
+}
+
+@keyframes pop {
+  from { transform: scale(0.8); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.tick-circle, .tick-check {
+  stroke: var(--success);
+}
+
+/* Next Job Button */
+.next-job-btn {
+  margin-top: 18px;
+  width: 100%;
+  padding: 10px 0;
+  background: #0f766e;
+  color: white;
+  border-radius: 10px;
+  border: none;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* ========================= */
+/*         BUTTONS           */
+/* ========================= */
+
+.btn-primary {
+  background: linear-gradient(90deg, var(--blue-dark), var(--blue));
+  padding: 10px 14px;
+  color: white;
+  border-radius: 999px;
+  border: none;
+  font-size: 15px;
+  margin-top: 10px;
+}
+
+</style>
+</head>
+<body>
+
+<!-- =============================== -->
+<!--      RIDER-STYLE BLUE HEADER    -->
+<!-- =============================== -->
+<div class="header-full">
+  <div class="header-title">Fuel-On-Call • Partner</div>
+  <div class="header-sub">Live job tracking • OTP • Payment</div>
+
+  <div class="header-right">
+
+    <!-- Battery -->
+    <div class="battery-pill">
+      <span>🔋</span>
+      <span id="batteryText">80%</span>
+    </div>
+
+    <!-- Theme Toggle -->
+    <button id="themeToggle" class="theme-toggle">🌙</button>
+  </div>
+</div>
+
+<div class="app" style="padding: 20px; max-width: 980px; margin: auto;">
+
+  <!-- =============================== -->
+  <!--        STATUS STRIP             -->
+  <!-- =============================== -->
+  <div class="status-strip" style="margin-top: 12px;">
+    <span id="gpsStatus" class="status-pill">GPS idle</span>
+    <span id="jobStatus" class="status-pill">No job</span>
+    <span id="otpStatus" class="status-pill">OTP pending</span>
+  </div>
+
+  <!-- =============================== -->
+  <!--               GRID              -->
+  <!-- =============================== -->
+  <div class="grid">
+
+    <!-- LEFT: MAP CARD -->
+    <div class="card">
+      <div style="font-weight:700; font-size:15px; margin-bottom:8px;">Live Map</div>
+
+      <div id="map"></div>
+
+      <div id="mapMsg" style="margin-top: 8px; font-size:13px; color: var(--muted);">
+        Click "Start GPS Streaming" to show your live location.
+      </div>
+    </div>
+
+    <!-- RIGHT: CONTROL CARD -->
+    <div class="card">
+
+      <!-- Partner ID -->
+      <label style="font-size:14px; font-weight:600;">Partner ID</label>
+      <input id="partnerId" type="number"
+             style="width:100%; padding:8px; margin-top:6px; border-radius:10px; border:1px solid #cbd5e1;"
+             placeholder="Enter partner ID">
+
+      <!-- Start GPS -->
+      <button id="btnStartGPS" class="btn-primary" style="width:100%; margin-top:14px;">
+        ▶ Start GPS Streaming
+      </button>
+
+      <!-- Request ID -->
+      <label style="margin-top:16px; font-size:14px; font-weight:600;">Rider Request ID</label>
+      <input id="reqId"
+             style="width:100%; padding:8px; margin-top:6px; border-radius:10px; border:1px solid #cbd5e1;"
+             placeholder="Enter request ID">
+
+      <button id="btnFetch" class="btn-primary" style="width:100%; margin-top:12px;">
+        Fetch Request Details
+      </button>
+
+      <!-- JOB BOX -->
+      <div class="card" id="jobBox" style="margin-top:20px;">
+        <div style="font-size:18px; font-weight:800; color:var(--blue-dark); margin-bottom:10px;">
+          Current Job
+        </div>
+
+        <div id="jobInfo" style="font-size:14px; margin-bottom:6px; color:var(--text);">
+          No job loaded.
+        </div>
+
+        <div id="metaInfo" style="font-size:13px; color:var(--muted);"></div>
+
+        <!-- Speed -->
+        <div id="speedInfo" class="speed-chip" style="display:none; margin-top:8px;">
+          🚀 <span id="speedText">0 km/h</span>
+        </div>
+
+        <!-- Navigate -->
+        <button id="btnNavigate" class="btn-primary"
+                style="display:none; width:100%; margin-top:12px;">
+          🧭 Navigate to Rider
+        </button>
+      </div>
+
+      <!-- OTP CARD -->
+      <div class="card" style="margin-top:20px;">
+        <div style="font-weight:700; font-size:15px;">Rider OTP</div>
+        <div style="font-size:13px; color:var(--muted); margin-top:4px;">
+          Enter rider OTP received in their app.
+        </div>
+
+        <!-- Segmented OTP -->
+        <div class="otp-boxes">
+          <div class="otp-box" data-index="0" contenteditable="true"></div>
+          <div class="otp-box" data-index="1" contenteditable="true"></div>
+          <div class="otp-box" data-index="2" contenteditable="true"></div>
+          <div class="otp-box" data-index="3" contenteditable="true"></div>
+        </div>
+
+        <input id="otpHidden" type="hidden">
+
+        <button id="btnConfirmOtp" class="btn-primary" style="width:100%; margin-top:14px;">
+          ✔ Verify OTP
+        </button>
+
+        <div id="successMsg"
+             style="display:none; margin-top:10px; font-size:13px; color:var(--success); font-weight:600;">
+          OTP Verified ✔
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- =============================== -->
+<!--           PAYMENT QR POPUP      -->
+<!-- =============================== -->
+<div id="paymentOverlay" class="overlay">
+  <div class="success-card" style="padding:24px;">
+    <div class="success-title" style="font-size:20px; font-weight:800; margin-bottom:10px;">
+      Collect Payment
+    </div>
+
+    <img id="upiQr" src="" style="
+      width:230px; height:230px;
+      border-radius:18px;
+      border:4px solid white;
+      box-shadow:0 10px 25px rgba(0,0,0,0.15);
+      margin:auto;
+      display:block;
+    ">
+
+    <div id="qrAmountLabel" style="margin-top:12px; font-size:15px; font-weight:700;"></div>
+    <div id="qrUpiLabel" style="font-size:14px; color:var(--muted); margin-bottom:10px;"></div>
+
+    <button id="btnPaymentDone" class="btn-primary" style="width:100%; margin-top:10px;">
+      Payment Received ✔
+    </button>
+
+    <button id="btnPaymentClose"
+            style="width:100%; margin-top:10px; padding:10px; border:none; background:#e2e8f0; border-radius:10px;">
+      Close
+    </button>
+  </div>
+</div>
+
+<!-- =============================== -->
+<!--        SUCCESS ANIMATION        -->
+<!-- =============================== -->
+<div id="successOverlay" class="overlay">
+  <div id="successCard" class="success-card">
+
+    <div class="success-anim">
+      <svg class="tick-svg" viewBox="0 0 52 52">
+        <circle class="tick-circle" cx="26" cy="26" r="25" fill="none"/>
+        <path class="tick-check" fill="none" d="M14 27 l8 8 l16 -16"/>
+      </svg>
+    </div>
+
+    <div class="success-title">Payment received</div>
+    <div class="success-sub">Delivery completed successfully.</div>
+
+    <button id="nextJobBtn" class="next-job-btn">Next Job →</button>
+  </div>
+</div>
+
+<!-- New Job Popup -->
+<div id="newJobPopup" class="overlay">
+  <div class="success-card">
+    <div class="success-title">New Request Available!</div>
+    <div class="success-sub">A rider needs fuel delivery.</div>
+    <button class="next-job-btn"
+            onclick="document.getElementById('newJobPopup').style.display='none'">
+      OK
+    </button>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div id="toastContainer"
+     style="position:fixed; right:16px; bottom:16px; display:flex; flex-direction:column; gap:8px;">
+</div>
+
+</body>
+<script>
+/* =============================
+   BACKEND + MAP CONFIG
+============================= */
+
+const BACKEND = "http://127.0.0.1:8000";
+const MAPTILER_KEY = "80uUhrXbnKUoHndn7ZN8";
+
+const FUEL_PRICE_PER_L = 110;
+const BASE_DELIVERY_FEE = 20;
+const PER_KM_FEE = 8;
+const MIN_DELIVERY_FEE = 40;
+
+let currentQty = 1;
+let currentPaymentAmount = 0;
+
+let map, partnerMarker, userMarker;
+let riderLocation = null;
+let routeInitialized = false;
+let mapLoaded = false;
+
+let lastPartnerPos = null;
+let lastPartnerTime = null;
+
+let lastJobId = null;
+
+/* =============================
+   DOM REFERENCES
+============================= */
+
+const gpsStatus = document.getElementById("gpsStatus");
+const jobStatus = document.getElementById("jobStatus");
+const otpStatus = document.getElementById("otpStatus");
+
+const jobInfo = document.getElementById("jobInfo");
+const metaInfo = document.getElementById("metaInfo");
+
+const speedInfo = document.getElementById("speedInfo");
+const speedText = document.getElementById("speedText");
+
+const btnNavigate = document.getElementById("btnNavigate");
+const mapMsg = document.getElementById("mapMsg");
+
+const otpBoxes = document.querySelectorAll(".otp-box");
+const otpHidden = document.getElementById("otpHidden");
+
+const themeToggle = document.getElementById("themeToggle");
+
+/* =============================
+   INITIALIZATION
+============================= */
+
+function initMap() {
+  map = new maplibregl.Map({
+    container: "map",
+    style: `https://api.maptiler.com/maps/streets/style.json?key=${MAPTILER_KEY}`,
+    center: [78.9629, 20.5937],
+    zoom: 4
+  });
+
+  map.addControl(new maplibregl.NavigationControl(), "top-right");
+
+  map.on("load", () => {
+    mapLoaded = true;
+  });
+}
+
+initMap();
+
+/* =============================
+   THEME TOGGLE
+============================= */
+
+(function loadTheme() {
+  const savedTheme = localStorage.getItem("themeMode");
+  if (savedTheme === "dark") {
+    document.body.classList.add("dark");
+    themeToggle.textContent = "☀️";
+  }
+})();
+
+themeToggle.onclick = () => {
+  document.body.classList.toggle("dark");
+  const isDark = document.body.classList.contains("dark");
+  themeToggle.textContent = isDark ? "☀️" : "🌙";
+  localStorage.setItem("themeMode", isDark ? "dark" : "light");
+};
+
+/* =============================
+   BATTERY SIMULATION
+============================= */
+
+let battery = 80;
+setInterval(() => {
+  battery = Math.max(20, battery - 1);
+  document.getElementById("batteryText").textContent = battery + "%";
+}, 60000);
+
+/* =============================
+   TOAST MESSAGES
+============================= */
+
+function showToast(title, msg, type = "info") {
+  const box = document.createElement("div");
+  box.style.background = "white";
+  box.style.padding = "10px";
+  box.style.borderRadius = "10px";
+  box.style.boxShadow = "0 4px 15px rgba(0,0,0,0.2)";
+  box.innerHTML = `<b>${title}</b><br>${msg}`;
+
+  document.getElementById("toastContainer").appendChild(box);
+
+  setTimeout(() => {
+    box.style.opacity = "0";
+    setTimeout(() => box.remove(), 300);
+  }, 3000);
+}
+
+/* =============================
+   SET PARTNER MARKER
+============================= */
+
+function setPartnerMarker(lat, lng) {
+  if (!partnerMarker) {
+    const div = document.createElement("div");
+    div.style.width = "34px";
+    div.style.height = "34px";
+    div.style.background = "#f97316";
+    div.style.borderRadius = "50%";
+    div.style.display = "flex";
+    div.style.alignItems = "center";
+    div.style.justifyContent = "center";
+    div.style.color = "white";
+    div.style.fontSize = "18px";
+    div.style.boxShadow = "0 4px 10px rgba(0,0,0,0.35)";
+    div.textContent = "🚚";
+
+    partnerMarker = new maplibregl.Marker({ element: div })
+      .setLngLat([lng, lat])
+      .addTo(map);
+  } else {
+    partnerMarker.setLngLat([lng, lat]);
+  }
+
+  map.setCenter([lng, lat]);
+  map.setZoom(15);
+}
+
+/* =============================
+   USER MARKER (RIDER)
+============================= */
+
+function setUserMarker(lat, lng) {
+  riderLocation = { lat, lng };
+
+  if (!userMarker) {
+    userMarker = new maplibregl.Marker({ color: "#2563eb" })
+      .setLngLat([lng, lat])
+      .addTo(map);
+  } else {
+    userMarker.setLngLat([lng, lat]);
+  }
+
+  updateRouteLine();
+}
+
+/* =============================
+   ROUTE LINE
+============================= */
+
+function updateRouteLine() {
+  if (!partnerMarker || !riderLocation || !mapLoaded) return;
+
+  const p = partnerMarker.getLngLat();
+
+  const coords = [
+    [p.lng, p.lat],
+    [riderLocation.lng, riderLocation.lat]
+  ];
+
+  const data = {
+    type: "Feature",
+    geometry: { type: "LineString", coordinates: coords }
+  };
+
+  if (!routeInitialized) {
+    map.addSource("route", { type: "geojson", data });
+
+    map.addLayer({
+      id: "route-line",
+      type: "line",
+      source: "route",
+      paint: {
+        "line-color": "#16a34a",
+        "line-width": 4,
+        "line-opacity": 0.85
+      }
+    });
+
+    routeInitialized = true;
+  } else {
+    map.getSource("route").setData(data);
+  }
+}
+
+/* =============================
+   DISTANCE + ETA
+============================= */
+
+function distanceKm(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1 * Math.PI / 180) *
+    Math.cos(lat2 * Math.PI / 180) *
+    Math.sin(dLon / 2) ** 2;
+
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function calcETA(d) {
+  return Math.ceil((d / 35) * 60);
+}
+
+async function updateDistanceAndETA() {
+  if (!partnerMarker || !riderLocation) return;
+
+  const p = partnerMarker.getLngLat();
+  const dist = distanceKm(riderLocation.lat, riderLocation.lng, p.lat, p.lng);
+  const eta = calcETA(dist);
+
+  const fuelCost = currentQty * FUEL_PRICE_PER_L;
+  let delFee = BASE_DELIVERY_FEE + PER_KM_FEE * dist;
+  if (delFee < MIN_DELIVERY_FEE) delFee = MIN_DELIVERY_FEE;
+
+  const total = Math.round(fuelCost + delFee);
+  currentPaymentAmount = total;
+
+  metaInfo.innerHTML = `
+    <b>📍 Distance:</b> ${dist.toFixed(2)} km<br>
+    <b>⏱ ETA:</b> ${eta} min<br>
+    <b>⛽ Fuel:</b> ₹${fuelCost}<br>
+    <b>🚚 Delivery Fee:</b> ₹${delFee}<br>
+    <b style="color:#16a34a">💰 Total: ₹${total}</b>
+  `;
+}
+
+/* =============================
+   GPS STREAMING
+============================= */
+
+document.getElementById("btnStartGPS").onclick = () => {
+  if (!navigator.geolocation) {
+    mapMsg.textContent = "GPS not supported.";
+    return;
+  }
+
+  const pid = Number(document.getElementById("partnerId").value);
+  if (!pid) { alert("Enter partner ID"); return; }
+
+  gpsStatus.classList.add("status-on");
+  gpsStatus.textContent = "GPS streaming";
+
+  navigator.geolocation.watchPosition(
+    async pos => {
+      const lat = pos.coords.latitude;
+      const lng = pos.coords.longitude;
+
+      setPartnerMarker(lat, lng);
+      updateDistanceAndETA();
+
+      fetch(`${BACKEND}/partner/${pid}/location`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lat, lng })
+      }).catch(()=>{});
+    },
+
+    err => mapMsg.textContent = "GPS Error: " + err.message,
+    { enableHighAccuracy: true, timeout: 10000 }
+  );
+};
+
+/* =============================
+   AUTO JOB FINDER
+============================= */
+
+async function autoJobFinder() {
+  const pid = Number(document.getElementById("partnerId").value);
+  if (!pid) return;
+
+  try {
+    const res = await fetch(`${BACKEND}/partner/${pid}/job`);
+    const data = await res.json();
+
+    if (!data || !data.request_id) return;
+    if (data.request_id === lastJobId) return;
+
+    lastJobId = data.request_id;
+
+    // Job detected
+    showToast("New request!", "Rider needs assistance", "success");
+
+    // Ring animation
+    document.getElementById("jobBox").classList.add("job-ring");
+
+    // Fill request ID
+    document.getElementById("reqId").value = data.request_id;
+
+    // Load automatically
+    loadJobAuto(data.request_id);
+
+  } catch (e) {}
+}
+
+setInterval(autoJobFinder, 3000);
+
+/* =============================
+   LOAD JOB AUTO
+============================= */
+
+async function loadJobAuto(reqId) {
+  try {
+    const res = await fetch(`${BACKEND}/status/${reqId}`);
+    const data = await res.json();
+
+    // Remove ring animation
+    document.getElementById("jobBox").classList.remove("job-ring");
+
+    // Emergency alert
+    if (data.details.emergency) {
+      jobStatus.classList.add("status-alert");
+      jobStatus.textContent = "⚠ Emergency";
+      document.getElementById("jobBox").classList.add("emergency-blink");
+    } else {
+      document.getElementById("jobBox").classList.remove("emergency-blink");
+    }
+
+    setUserMarker(data.details.lat, data.details.lng);
+
+    jobInfo.textContent =
+      `Rider: ${data.details.name} (${data.details.phone}) • Qty ${data.details.qty}L`;
+
+    currentQty = data.details.qty;
+
+    jobStatus.classList.add("status-on");
+    jobStatus.textContent = "Job loaded";
+
+    btnNavigate.style.display = "inline-flex";
+
+    updateDistanceAndETA();
+
+  } catch (e) {}
+}
+
+/* =============================
+   MANUAL FETCH REQUEST
+============================= */
+
+document.getElementById("btnFetch").onclick = () => {
+  const id = document.getElementById("reqId").value.trim();
+  if (!id) return alert("Enter Request ID");
+  loadJobAuto(id);
+};
+
+/* =============================
+   NAVIGATE TO RIDER
+============================= */
+
+btnNavigate.onclick = () => {
+  if (!partnerMarker || !riderLocation) return;
+
+  const p = partnerMarker.getLngLat();
+  const r = riderLocation;
+
+  window.open(
+    `https://www.google.com/maps/dir/${p.lat},${p.lng}/${r.lat},${r.lng}`,
+    "_blank"
+  );
+};
+
+/* =============================
+   OTP SEGMENTED INPUT
+============================= */
+
+otpBoxes.forEach((box, i) => {
+  box.oninput = () => {
+    const val = box.textContent.replace(/[^0-9]/g, "");
+    box.textContent = val;
+
+    if (val && i < 3) otpBoxes[i + 1].focus();
+    updateOtpHidden();
+  };
+
+  box.onkeydown = e => {
+    if (e.key === "Backspace" && !box.textContent && i > 0) {
+      otpBoxes[i - 1].focus();
+    }
+  };
+});
+
+function updateOtpHidden() {
+  otpHidden.value = [...otpBoxes].map(b => b.textContent).join("");
+}
+
+/* =============================
+   CONFIRM OTP
+============================= */
+
+document.getElementById("btnConfirmOtp").onclick = async () => {
+  const reqId = document.getElementById("reqId").value.trim();
+  const otp = otpHidden.value;
+
+  if (otp.length < 4) return alert("Enter 4-digit OTP");
+
+  const res = await fetch(`${BACKEND}/complete/${reqId}`, {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({ otp: Number(otp) })
+  });
+
+  const data = await res.json();
+
+  if (data.status === "success") {
+    document.getElementById("successMsg").style.display = "block";
+    showToast("OTP Verified", "Start payment", "success");
+
+    updateQR();
+    document.getElementById("paymentOverlay").style.display = "flex";
+  } else {
+    showToast("Incorrect OTP","Try again","danger");
+  }
+};
+
+/* =============================
+   PAYMENT QR
+============================= */
+
+function updateQR() {
+  const upi = "9676419238-q855@ibl";
+  const url = `upi://pay?pa=${upi}&pn=Fuel-On-Call&am=${currentPaymentAmount}&cu=INR`;
+  document.getElementById("upiQr").src =
+    `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(url)}`;
+  document.getElementById("qrAmountLabel").textContent = "Amount: ₹" + currentPaymentAmount;
+  document.getElementById("qrUpiLabel").textContent = "UPI ID: " + upi;
+}
+
+document.getElementById("btnPaymentClose").onclick = () => {
+  document.getElementById("paymentOverlay").style.display = "none";
+};
+
+document.getElementById("btnPaymentDone").onclick = () => {
+  document.getElementById("paymentOverlay").style.display = "none";
+  document.getElementById("successOverlay").style.display = "flex";
+};
+
+/* =============================
+   NEXT JOB → BUTTON
+============================= */
+
+document.getElementById("nextJobBtn").onclick = () => {
+  const c = document.getElementById("successCard");
+  c.style.opacity = "0";
+  c.style.transform = "scale(0.9)";
+  setTimeout(() => location.reload(), 350);
+};
+</script>
